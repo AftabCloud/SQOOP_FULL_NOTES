@@ -1,0 +1,337 @@
+
+Exporting from HDFS to mysql
+
+ex1:
+ cat > marks
+Rohith,70,80,50
+Ajith,85,65,45
+Aruna,85,75,65
+kamal,90,80,60
+miller,75,85,95
+
+//copy to hdfs
+
+hadoop fs -mkdir /hadooplab
+hadoop fs -put marks /hadooplab
+
+hadoop fs -cat /hadooplab/marks
+Rohith,70,80,50
+Ajith,85,65,45
+Aruna,85,75,65
+kamal,90,80,60
+miller,75,85,95
+
+Note: in Hadoop no of mappers = no of unique blocks
+      so at the time of exporting,we cannot control the mappers
+      
+
+
+mysql> create table stdmarks(name varchar(10),s1 int,s2 int,s3 int);
+
+sqoop export \
+--connect jdbc:mysql://localhost/sqoopdb \
+--username root \
+-P \
+--table stdmarks \
+--export-dir /hadooplab/marks
+
+Enter Password:
+
+mysql> select * from stdmarks;
++--------+------+------+------+
+| name   | s1   | s2   | s3   |
++--------+------+------+------+
+| Rohith |   70 |   80 |   50 |
+| Ajith  |   85 |   65 |   45 |
+| kamal  |   90 |   80 |   60 |
+| miller |   75 |   85 |   95 |
+| Aruna  |   85 |   75 |   65 |
++--------+------+------+------+
+5 rows in set (0.01 sec)
+
+Note: Again if u execute the same sqoop export/import.......or export same or another file with same schema 
+then rows will be appended but not overwritten.....
+
+$ sqoop export --connect jdbc:mysql://localhost/sqoopdb18 --username root --password hadoop --table stdmarks --export-dir /hadooplab/marks
+
+mysql> select * from stdmarks;
++--------+------+------+------+
+| name   | s1   | s2   | s3   |
++--------+------+------+------+
+| Aruna  |   85 |   75 |   65 |
+| kamal  |   90 |   80 |   60 |
+| miller |   75 |   85 |   95 |
+| Rohith |   70 |   80 |   50 |
+| Ajith  |   85 |   65 |   45 |
+| miller |   75 |   85 |   95 |
+| kamal  |   90 |   80 |   60 |
+| Rohith |   70 |   80 |   50 |
+| Ajith  |   85 |   65 |   45 |
+| Aruna  |   85 |   75 |   65 |
++--------+------+------+------+
+
+------------------------------------------------------------------------------------------------------------------
+
+ex:2 Exporting different file with same schema---->it will appended to mysql table
+$ hdfs dfs -put marks2 /hadooplab1
+lenovo@lenovo-Lenovo-G450:~$ hdfs dfs -cat /hadooplab1/marks2
+Rahul,70,80,50
+Amar,85,65,45
+Arun,85,75,65
+kapil,90,80,60
+manoj,75,85,95
+
+$ sqoop export --connect jdbc:mysql://localhost/sqoopdb18 --username root --password hadoop --table stdmarks --export-dir /hadooplab1/marks2
+
++--------+------+------+------+
+| name   | s1   | s2   | s3   |
++--------+------+------+------+
+| Aruna  |   85 |   75 |   65 |
+| kamal  |   90 |   80 |   60 |
+| miller |   75 |   85 |   95 |
+| Rohith |   70 |   80 |   50 |
+| Ajith  |   85 |   65 |   45 |
+| miller |   75 |   85 |   95 |
+| kamal  |   90 |   80 |   60 |
+| Rohith |   70 |   80 |   50 |
+| Ajith  |   85 |   65 |   45 |
+| Aruna  |   85 |   75 |   65 |
+| kapil  |   90 |   80 |   60 |
+| Arun   |   85 |   75 |   65 |
+| manoj  |   75 |   85 |   95 |
+| Rahul  |   70 |   80 |   50 |
+| Amar   |   85 |   65 |   45 |
++--------+------+------+------+
+15 rows in set (0.00 sec) 
+
+-------------------------------------------------------------------------------------------------------------------
+ex 3 :
+Even we can export total directory hadooplab, ex if it has 10 files of same schema like marks1,marks2....
+-------------------------------------------------------------------------------------------------------------------
+
+If the table has primary key, 
+ex:primary key on id column
+   if particular id(101) is repeating in hdfs file,then the export will fail
+   so first eliminate the duplicates first from hdfs file and then export
+
+
+---------------------------------------------------------------------------------------------------------------------
+2) If delimiter of hdfs file is tabspace('\t')
+
+ then use --input-fields-terminated-by '\t'
+
+$ cat > student1.txt
+Feroz	95	85	35
+Azhar	98	55	75
+soundarya   100	45	69
+sriram	92	92	65
+lenovo@lenovo-Lenovo-G450:~$ hdfs dfs -put student1.txt /hadooplab1
+lenovo@lenovo-Lenovo-G450:~$ hdfs dfs -cat /hadooplab1/student1.txt
+Feroz	95	85	35
+Azhar	98	55	75
+soundarya	100	45	69
+sriram	92	92	65
+
+now create a table in Mysql
+
+mysql> create table student(name char(20),s1 int,s2 int,s3 int);
+Query OK, 0 rows affected (0.36 sec)
+
+mysql> select * from student;
+Empty set (0.00 sec)
+
+using sqoop export data from hdfs-------->mysql table
+
+sqoop export \
+> --connect jdbc:mysql://localhost/sqoopdb12 \
+> --username root \
+> --password hadoop \
+> --table student \
+> --export-dir /hadooplab1/student1.txt \
+> --input-fields-terminated-by '\t'
+
+go and check in mysql
+
+mysql> select * from student;
++-----------+------+------+------+
+| name      | s1   | s2   | s3   |
++-----------+------+------+------+
+| soundarya |  100 |   45 |   69 |
+| Feroz     |   95 |   85 |   35 |
+| Azhar     |   98 |   55 |   75 |
+| sriram    |   92 |   92 |   65 |
++-----------+------+------+------+
+
+--------------------------------------------------------------------------
+
+Again if u execute the same sqoop export/import.......or export another file with same schema 
+then rows will be appended but not overwritten.....
+
+
+
+sqoop export \
+--connect jdbc:mysql://localhost/sqoopdb \
+--username root \
+--password hadoop \
+--table student \
+--export-dir /hadooplab/student.txt \
+--input-fields-terminated-by '\t'
+
+mysql> select * from student;
++-----------+------+------+------+
+| name      | s1   | s2   | s3   |
++-----------+------+------+------+
+| soundarya |  100 |   45 |   69 |
+| Feroz     |   95 |   85 |   35 |
+| Azhar     |   98 |   55 |   75 |
+| sriram    |   92 |   92 |   65 |
+| sriram    |   92 |   92 |   65 |
+| soundarya |  100 |   45 |   69 |
+| Feroz     |   95 |   85 |   35 |
+| Azhar     |   98 |   55 |   75 |
++-----------+------+------+------+
+8 rows in set (0.00 sec)
+
+-------------------------------------------------------------------------------------------------------------------------
+
+3) Exporting Data from hive table-------->RDBMS(mysql)
+
+
+hive> create database sqdb;
+
+hive> use sqdb;
+
+hive> show tables;
+
+
+hive> create table emp1(id int, name string,sal int , sex string, dno int)    
+       row format delimited
+       fields terminated by ',';
+
+hive>load data local inpath 'emp5' into table emp1;
+
+hive> select * from emp1;
+OK
+101	miller	10000	m	11
+102	Rohini	20000	f	12
+103	Blake	30000	m	12
+104	sajini	40000	f	13
+105	Rahul	50000	m	11
+Time taken: 0.161 seconds, Fetched: 5 row(s)
+
+
+hive> create table mulgrpaggr(dno int, sex string,totsal int)
+    > row format delimited
+    > fields terminated by ',';
+
+
+hive> insert overwrite table mulgrpaggr
+    > select dno,sex,sum(sal) from emp1 group by dno,sex;
+
+hive> select * from mulgrpaggr;
+OK
+11	m	60000
+12	f	20000
+12	m	30000
+13	f	40000
+Time taken: 0.464 seconds, Fetched: 4 row(s)
+
+mysql> create table samp2(dno int,sex varchar(3),totsal int);
+
+sqoop export \
+--connect jdbc:mysql://localhost/sqoopdb \
+--username root \
+--password hadoop \
+--table samp2 \
+--export-dir /user/hive/warehouse/sqdb.db/mulgrpaggr/000000_0 
+
+mysql> select * from samp2;
++------+------+--------+
+| dno  | sex  | totsal |
++------+------+--------+
+|   11 | m    |  60000 |
+|   12 | f    |  20000 |
+|   13 | f    |  40000 |
+|   12 | m    |  30000 |
++------+------+--------+
+4 rows in set (0.00 sec)
+
+-------------------------------------------------------------------------------------------------------------------
+ex:2
+
+in hive------>'emp' table available
+
+I want only males records to be exported from hive------>RBMS
+
+hive> select * from emp;
+OK
+101	miller	10000	m	11
+102	Blake	20000	m	12
+103	sony	30000	f	11
+104	sita	40000	f	12
+105	John	50000	m	13
+106	miller	10000	m	14
+107	miller	10000	m	15
+108	miller	10000	m	16
+Time taken: 0.332 seconds, Fetched: 8 row(s)
+hive> create table emp_males(eid int,ename string,sal int,sex string,dno int)
+    > row format delimited
+    > fields terminated by ',';
+
+hive> insert overwrite table emp_males
+    > select * from emp where sex="m";
+
+
+hive> select * from emp_males;
+OK
+101	miller	10000	m	11
+102	Blake	20000	m	12
+105	John	50000	m	13
+106	miller	10000	m	14
+107	miller	10000	m	15
+108	miller	10000	m	16
+
+
+
+Now create a table in mysql
+
+mysql> create table emp7 like emp2;
+Query OK, 0 rows affected (0.60 sec)
+
+mysql> select * from emp7;
+Empty set (0.00 sec)
+
+
+using sqoop---->export data from hive------>mysql table
+
+sqoop export --connect jdbc:mysql://localhost/sqoopdb18 --username root --password hadoop --table emp7 --export-dir /user/hive/warehouse/emp_males/000000_0
+
+
+
+mysql> select * from emp7;
++------+--------+-------+------+------+
+| eid  | ename  | sal   | sex  | dno  |
++------+--------+-------+------+------+
+|  108 | miller | 10000 | m    |   16 |
+|  105 | John   | 50000 | m    |   13 |
+|  106 | miller | 10000 | m    |   14 |
+|  107 | miller | 10000 | m    |   15 |
+|  101 | miller | 10000 | m    |   11 |
+|  102 | Blake  | 20000 | m    |   12 |
++------+--------+-------+------+------+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

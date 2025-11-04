@@ -1,0 +1,77 @@
+Sqoop job:
+
+sqoop job has 4 parameters
+
+sqoop job --create ----->to create a job
+sqoop job --exec----->to execute a job
+sqoop job --list-------->to see the available sqoop jobs
+sqoop job --delete------>to delete a job
+---------------------------------------------------------------------------------------------------------
+
+1)sqoop job --create
+
+$ sqoop job --create myjob1 \
+> -- import \
+> --connect jdbc:mysql://localhost/sqoopdb10 \
+> --username root \
+> --password hadoop \
+> --table emp1 -m 1 \
+> --target-dir /sqimp23
+
+
+Note: -- import (here give space after --)
+----------------------------------------------------------------------------------------------------
+2)sqoop job --exec
+
+$ sqoop job --exec myjob1
+
+o/p: 
+
+$ hdfs dfs -ls /sqimp23
+Found 2 items
+-rw-r--r--   1 lenovo supergroup          0 2018-11-28 22:26 /sqimp23/_SUCCESS
+-rw-r--r--   1 lenovo supergroup        147 2018-11-28 22:26 /sqimp23/part-m-00000
+lenovo@lenovo-Lenovo-G450:~$ hdfs dfs -cat /sqimp23/part-m-00000
+101,miller,10000,m,11
+102,Blake,20000,m,12
+103,sony,30000,f,11
+104,sonia,40000,f,12
+105,John,50000,m,13
+106,Ajay,60000,m,11
+107,sanjeev,70000,m,12
+-------------------------------------------------------------------------------------------------------
+3)sqoop job --list
+
+$ sqoop job --list
+Warning: /home/lenovo/WORKSPACE/sqoop-1.4.6.bin__hadoop-2.0.4-alpha/../hcatalog does not exist! HCatalog jobs will fail.
+Please set $HCAT_HOME to the root of your HCatalog installation.
+Warning: /home/lenovo/WORKSPACE/sqoop-1.4.6.bin__hadoop-2.0.4-alpha/../accumulo does not exist! Accumulo imports will fail.
+Please set $ACCUMULO_HOME to the root of your Accumulo installation.
+2018-11-28 22:29:35,808 INFO  [main] sqoop.Sqoop: Running Sqoop version: 1.4.6
+Available jobs:
+  myjob1
+
+----------------------------------------------------------------------------------------------------------
+4)sqoop job --delete
+
+$ sqoop job --delete myjob1
+
+Warning: /home/lenovo/WORKSPACE/sqoop-1.4.6.bin__hadoop-2.0.4-alpha/../hcatalog does not exist! HCatalog jobs will fail.
+Please set $HCAT_HOME to the root of your HCatalog installation.
+Warning: /home/lenovo/WORKSPACE/sqoop-1.4.6.bin__hadoop-2.0.4-alpha/../accumulo does not exist! Accumulo imports will fail.
+Please set $ACCUMULO_HOME to the root of your Accumulo installation.
+2018-11-28 22:30:40,032 INFO  [main] sqoop.Sqoop: Running Sqoop version: 1.4.6
+
+
+lenovo@lenovo-Lenovo-G450:~$ sqoop job --list
+Warning: /home/lenovo/WORKSPACE/sqoop-1.4.6.bin__hadoop-2.0.4-alpha/../hcatalog does not exist! HCatalog jobs will fail.
+Please set $HCAT_HOME to the root of your HCatalog installation.
+Warning: /home/lenovo/WORKSPACE/sqoop-1.4.6.bin__hadoop-2.0.4-alpha/../accumulo does not exist! Accumulo imports will fail.
+Please set $ACCUMULO_HOME to the root of your Accumulo installation.
+2018-11-28 22:30:47,132 INFO  [main] sqoop.Sqoop: Running Sqoop version: 1.4.6
+Available jobs:
+
+--------------------------------------------------------------------------------------------------------------
+
+
+
